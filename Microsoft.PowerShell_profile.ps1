@@ -125,21 +125,51 @@ function Install-LazygitFromRelease {
    chmod +x "$HOME/.local/bin/lazygit"
 }
 
-function Install-OhMyPosh {
-   if ($IsWindows) {
-      Install-Package "Oh My Posh" @{ winget = "JanDeDobbeleer.OhMyPosh" }
+# Official installer script for Linux / macOS (needs curl, unzip, realpath, dirname)
+function Install-OhMyPoshScript {
+   $missing = @("curl", "unzip", "realpath", "dirname") | Where-Object { -not (Test-CommandExists $_) }
+   if ($missing -and $IsLinux) {
+      # realpath and dirname come from coreutils
+      $packages = $missing | ForEach-Object { if ($_ -in @("realpath", "dirname")) { "coreutils" } else { $_ } } | Select-Object -Unique
+      foreach ($package in $packages) {
+         Install-Package $package @{ "apt-get" = $package; dnf = $package; pacman = $package; zypper = $package; apk = $package }
+      }
+      $missing = @("curl", "unzip", "realpath", "dirname") | Where-Object { -not (Test-CommandExists $_) }
    }
-   elseif ($IsMacOS) {
-      Install-Package "Oh My Posh" @{ brew = "jandedobbeleer/oh-my-posh/oh-my-posh" }
+   if ($missing) { throw "Oh My Posh installer needs: $($missing -join ', ')" }
+
+   $bin = Join-Path $HOME ".local/bin"
+   New-Item -ItemType Directory -Force -Path $bin | Out-Null
+   bash -c "curl -fsSL https://ohmyposh.dev/install.sh | bash -s -- -d '$bin'"
+}
+
+function Install-OhMyPosh {
+   Write-Host "==> Oh My Posh"
+
+   if ($IsWindows) {
+      if (Test-CommandExists "winget") {
+         Install-Package "Oh My Posh" @{ winget = "JanDeDobbeleer.OhMyPosh" }
+      }
+      else {
+         # No winget (Windows Server / LTSC): official PowerShell installer
+         Set-ExecutionPolicy Bypass -Scope Process -Force
+         Invoke-Expression ((New-Object System.Net.WebClient).DownloadString("https://ohmyposh.dev/install.ps1"))
+      }
    }
    elseif (Test-CommandExists "brew") {
+      # macOS, or Linux with Homebrew
       brew install jandedobbeleer/oh-my-posh/oh-my-posh
    }
    else {
-      # Official installer, installs into ~/.local/bin
-      New-Item -ItemType Directory -Force -Path "$HOME/.local/bin" | Out-Null
-      bash -c "curl -s https://ohmyposh.dev/install.sh | bash -s -- -d $HOME/.local/bin"
+      # Linux without Homebrew, or macOS without Homebrew
+      Install-OhMyPoshScript
    }
+
+   Update-SessionPath
+   if (-not (Test-CommandExists "oh-my-posh")) {
+      throw "oh-my-posh was installed but is not on PATH."
+   }
+   oh-my-posh version
 }
 
 function Install-NerdFont {
@@ -389,6 +419,12 @@ function omp_default_theme() {
    if (Test-CommandExists "oh-my-posh") {
       oh-my-posh init pwsh --config $OMP_THEME | Invoke-Expression
    }
+}
+
+## PATH on Linux / macOS: pwsh does not read ~/.profile, so ~/.local/bin and Homebrew
+## would be missing and oh-my-posh, lazygit, etc. would not be found at startup
+if (-not $IsWindows) {
+   Update-SessionPath
 }
 
 ## Ultilities (Optional)
