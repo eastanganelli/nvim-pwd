@@ -415,10 +415,29 @@ function NvimConfigPath {
 }
 # git clone https://github.com/github/copilot.vim.git (Join-Path (NvimConfigPath) "pack/github/start/copilot.vim")
 
+function Get-ProfileCacheDir {
+   if ($IsWindows) { return Join-Path $Env:LOCALAPPDATA "nvim-pwd" }
+   $base = if ($Env:XDG_CACHE_HOME) { $Env:XDG_CACHE_HOME } else { Join-Path $HOME ".cache" }
+   return Join-Path $base "nvim-pwd"
+}
+
+# The theme is downloaded once and cached, so the shell starts fast and works offline.
+# Delete the cached file to download it again.
 function omp_default_theme() {
-   if (Test-CommandExists "oh-my-posh") {
-      oh-my-posh init pwsh --config $OMP_THEME | Invoke-Expression
+   if (-not (Test-CommandExists "oh-my-posh")) { return }
+   $cacheDir = Get-ProfileCacheDir
+   $theme = Join-Path $cacheDir (Split-Path $OMP_THEME -Leaf)
+   if (-not (Test-Path $theme)) {
+      try {
+         New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+         Invoke-WebRequest -Uri $OMP_THEME -OutFile $theme -UseBasicParsing -TimeoutSec 10
+      }
+      catch {
+         Remove-Item -Path $theme -ErrorAction SilentlyContinue
+         $theme = $OMP_THEME
+      }
    }
+   oh-my-posh init pwsh --config $theme | Invoke-Expression
 }
 
 ## PATH on Linux / macOS: pwsh does not read ~/.profile, so ~/.local/bin and Homebrew
@@ -471,12 +490,20 @@ if ($IsWindows) {
 }
 
 ## Imports
-if (Get-Module -ListAvailable -Name PSReadLine) {
-   Import-Module PSReadLine
+# Import-Module with SilentlyContinue is faster at startup than Get-Module -ListAvailable
+Import-Module PSReadLine -ErrorAction SilentlyContinue
+$psReadLine = Get-Module PSReadLine
+# -PredictionSource needs PSReadLine 2.1+ (Windows PowerShell 5.1 ships 2.0)
+if ($psReadLine -and $psReadLine.Version -ge [version]"2.1.0") {
    Set-PSReadLineOption -PredictionSource History
 }
-if (Get-Module -ListAvailable -Name Terminal-Icons) {
-   Import-Module Terminal-Icons
+Import-Module Terminal-Icons -ErrorAction SilentlyContinue
+# PSFzf: Ctrl+T fuzzy file search, Ctrl+R fuzzy history (needs the fzf binary)
+if (Test-CommandExists "fzf") {
+   Import-Module PSFzf -ErrorAction SilentlyContinue
+   if (Get-Module PSFzf) {
+      Set-PsFzfOption -PSReadlineChordProvider "Ctrl+t" -PSReadlineChordReverseHistory "Ctrl+r"
+   }
 }
 
 ## Alias (Optional)

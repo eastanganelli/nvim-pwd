@@ -125,22 +125,17 @@ It installs Oh My Posh, fzf, lazygit, the 3270 Nerd Font and the PowerShell modu
 
 ## Contents
 
-- vim (NeoVim) config
-  - Plugins are managed with [vim-plug](https://github.com/junegunn/vim-plug)
-- git config
-- fish config
-- PowerShell config
+- `Microsoft.PowerShell_profile.ps1` - PowerShell profile (Windows, Linux, macOS)
+- `powershell.config.json` - sets `ExecutionPolicy` to `RemoteSigned` (Windows only, ignored elsewhere)
+- `Modules/` - bundled PowerShell modules, only picked up on Windows with Option A
+- `3270.zip` - 3270 Nerd Font (`ModuleInstallers` also installs it)
 
-## Shell setup (macOS & Linux)
+The NeoVim config lives in the [`nvim`](https://github.com/eastanganelli/nvim-pwd/tree/nvim) branch.
 
-- [Fish shell](https://fishshell.com/)
-- [Fisher](https://github.com/jorgebucaran/fisher) - Plugin manager
-- [Tide](https://github.com/IlanCosman/tide) - Shell theme. Use version 5: `fisher install ilancosman/tide@v5`
-- [Nerd fonts](https://github.com/ryanoasis/nerd-fonts) - Powerline-patched fonts. I use Hack.
-- [z for fish](https://github.com/jethrokuan/z) - Directory jumping
-- [Exa](https://the.exa.website/) - `ls` replacement
-- [ghq](https://github.com/x-motemen/ghq) - Local Git repository organizer
-- [peco](https://github.com/peco/peco) - Interactive filtering
+The Oh My Posh theme is downloaded once and cached in `%LOCALAPPDATA%\nvim-pwd` (Windows)
+or `~/.cache/nvim-pwd` (Linux / macOS). Delete the cached `.omp.json` to download it again.
+
+With fzf and PSFzf installed, `Ctrl+T` searches files and `Ctrl+R` searches history.
 
 ## PowerShell setup (Windows, Linux, macOS)
 
