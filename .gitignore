@@ -1,1 +1,8 @@
+# Patch files
 *.patch
+
+# Created by PowerShell inside the profile folder on Windows (Option A):
+# Install-Module -Scope CurrentUser, Install-Script and Update-Help write here
+Modules/
+Scripts/
+Help/

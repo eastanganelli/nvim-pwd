@@ -46,8 +46,8 @@ Open a new `pwsh` and the profile loads.
 Useful when you keep your dotfiles in another folder. `$PROFILE` becomes a one-line file that
 dot-sources the repo's profile. It must point at the `.ps1` file, not at the folder.
 
-With this option the repo's `Modules/` and `powershell.config.json` are not in the profile folder, so PowerShell does not pick them up.
-`ModuleInstallers` installs the modules anyway.
+With this option the repo's `powershell.config.json` is not in the profile folder, so PowerShell does not pick it up.
+The scripts in `scripts/` are found relative to the repo's profile file, so they load from wherever you cloned it.
 
 Windows (`pwsh`):
 
@@ -125,10 +125,27 @@ It installs Oh My Posh, fzf, lazygit, the 3270 Nerd Font and the PowerShell modu
 
 ## Contents
 
-- `Microsoft.PowerShell_profile.ps1` - PowerShell profile (Windows, Linux, macOS)
-- `powershell.config.json` - sets `ExecutionPolicy` to `RemoteSigned` (Windows only, ignored elsewhere)
-- `Modules/` - bundled PowerShell modules, only picked up on Windows with Option A
-- `3270.zip` - 3270 Nerd Font (`ModuleInstallers` also installs it)
+```
+.
+├── Microsoft.PowerShell_profile.ps1   # entry point: settings + loads scripts/
+├── powershell.config.json             # ExecutionPolicy RemoteSigned (Windows only)
+└── scripts/
+    ├── core/
+    │   └── platform.ps1               # OS detection, PATH, package manager, sudo helpers
+    ├── installer/
+    │   ├── packages.ps1               # per-OS installers (winget / brew / apt, dnf, pacman, zypper, apk)
+    │   └── menu.ps1                   # ModuleInstallers menu
+    ├── prompt.ps1                     # Oh My Posh with cached theme
+    ├── functions.ps1                  # which, clr, Llama, LlamaServer, aider, oakcam, ctt
+    ├── modules.ps1                    # PSReadLine, Terminal-Icons, PSFzf imports
+    └── aliases.ps1                    # g, ll, grep, clr
+```
+
+`Microsoft.PowerShell_profile.ps1` and `powershell.config.json` must stay at the root: PowerShell looks for them there.
+Edit the variables at the top of `Microsoft.PowerShell_profile.ps1` (model, theme URL, paths) to customize.
+
+PowerShell modules and the 3270 Nerd Font are not stored in the repo; `ModuleInstallers` installs them.
+On Windows with Option A, `Install-Module` writes to `Modules/` inside this folder, which is git-ignored.
 
 The NeoVim config lives in the [`nvim`](https://github.com/eastanganelli/nvim-pwd/tree/nvim) branch.
 
